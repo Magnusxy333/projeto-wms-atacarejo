@@ -1,0 +1,30 @@
+import Fastify from 'fastify';
+import jwt from '@fastify/jwt';
+import type pg from 'pg';
+import type { Env } from './config/env.js';
+import { registerErrorHandler } from './http/errors.js';
+import { authRoutes } from './modules/auth/routes.js';
+import { locationRoutes } from './modules/locations/routes.js';
+import { productRoutes } from './modules/products/routes.js';
+
+export async function buildApp({ env, pool }: { env: Env; pool: pg.Pool }) {
+  const app = Fastify({ logger: { level: env.LOG_LEVEL } });
+  registerErrorHandler(app);
+  await app.register(jwt, { secret: env.JWT_SECRET, sign: { expiresIn: '8h' } });
+
+  await app.register(async (api) => {
+    api.get('/health', async (_request, reply) => {
+      try {
+        await pool.query('SELECT 1');
+        return { status: 'ok', database: 'ok' };
+      } catch {
+        return reply.status(503).send({ status: 'error', database: 'down' });
+      }
+    });
+    authRoutes(api, pool);
+    locationRoutes(api, pool);
+    productRoutes(api, pool);
+  }, { prefix: '/api/v1' });
+
+  return app;
+}

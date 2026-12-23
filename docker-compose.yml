@@ -1,0 +1,55 @@
+name: wms
+
+x-api-env: &api-env
+  DATABASE_URL: postgres://wms_api:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  JWT_SECRET: ${JWT_SECRET}
+  AI_PROVIDER: ${AI_PROVIDER:-mock}
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      PGUSER: ${POSTGRES_USER}
+      PGDATABASE: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./database/zz-app-user.sh:/docker-entrypoint-initdb.d/zz-app-user.sh:ro
+      - ./database:/wms/database:ro
+    healthcheck:
+      # via TCP: o servidor temporário da inicialização não conta como pronto
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile, target: runtime }
+    environment: *api-env
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api-test:
+    profiles: ["test"]
+    build: { context: ., dockerfile: backend/Dockerfile, target: build }
+    environment: *api-env
+    command: ["sh", "-c", "npm run lint && npm run typecheck && npm test"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:

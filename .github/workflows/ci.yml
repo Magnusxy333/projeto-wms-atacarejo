@@ -1,0 +1,21 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up -d --wait postgres
+      - name: Triggers
+        run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -f /wms/database/test-triggers.sql
+      - name: Lint, typecheck e testes
+        run: docker compose run --rm --build api-test
+      - name: API sobe
+        run: docker compose up -d --build --wait
+      - if: failure()
+        run: docker compose logs
