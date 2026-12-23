@@ -1,13 +1,30 @@
 import { useEffect, useState } from 'react';
 import { api, hasToken, setToken } from './api/client';
+import Armazenagem from './pages/coletor/Armazenagem';
 import Conferencia from './pages/coletor/Conferencia';
+import Ressuprimento from './pages/coletor/Ressuprimento';
 import Divergencias from './pages/gestao/Divergencias';
+import Estoque from './pages/gestao/Estoque';
+import Kardex from './pages/gestao/Kardex';
 import Login from './pages/Login';
+
+const VIEWS = {
+  conferencia: { label: 'Conferência', roles: ['CONFERENTE'] },
+  armazenagem: { label: 'Armazenagem', roles: ['OPERADOR'] },
+  ressuprimento: { label: 'Ressuprimento', roles: ['OPERADOR', 'GERENTE'] },
+  divergencias: { label: 'Divergências', roles: ['GERENTE'] },
+  estoque: { label: 'Estoque', roles: ['GERENTE', 'OPERADOR'] },
+  kardex: { label: 'Kardex', roles: ['GERENTE'] },
+};
+type View = keyof typeof VIEWS;
+
+const allowed = (role: string): View[] =>
+  (Object.keys(VIEWS) as View[]).filter((v) => role === 'ADMIN' || VIEWS[v].roles.includes(role));
 
 export default function App() {
   const [logged, setLogged] = useState(hasToken());
   const [role, setRole] = useState<string | null>(null);
-  const [view, setView] = useState<'coletor' | 'gestao'>('coletor');
+  const [view, setView] = useState<View>('conferencia');
 
   const logout = () => { setToken(null); setLogged(false); setRole(null); };
 
@@ -17,7 +34,8 @@ export default function App() {
       .then((me) => {
         const value = me.role ?? me.user?.role ?? '';
         setRole(value);
-        setView(value === 'GERENTE' ? 'gestao' : 'coletor');
+        // o gerente continua a abrir em Divergências, como no módulo 2
+        setView(value === 'GERENTE' ? 'divergencias' : allowed(value)[0] ?? 'conferencia');
       })
       .catch(logout);
   }, [logged]);
@@ -26,18 +44,23 @@ export default function App() {
   if (role === null) return <p className="p-4">A carregar…</p>;
 
   return (
-    <main className="mx-auto max-w-3xl p-4">
-      <nav className="mb-4 flex gap-2">
-        {role === 'ADMIN' && (
-          <>
-            <button onClick={() => setView('coletor')}>Coletor</button>
-            <button onClick={() => setView('gestao')}>Gestão</button>
-          </>
-        )}
-        <button className="ml-auto" onClick={logout}>Sair</button>
+    <main className="mx-auto max-w-5xl p-4">
+      <nav className="mb-4 flex flex-wrap gap-2">
+        {allowed(role).map((v) => (
+          <button key={v} data-testid={`nav-${v}`} aria-current={view === v ? 'page' : undefined}
+            className={`rounded border px-3 py-2 ${view === v ? 'bg-slate-800 text-white' : ''}`}
+            onClick={() => setView(v)}>
+            {VIEWS[v].label}
+          </button>
+        ))}
+        <button data-testid="nav-sair" className="ml-auto px-3 py-2" onClick={logout}>Sair</button>
       </nav>
-      {role === 'OPERADOR' ? <p>Sem telas para este perfil neste módulo.</p>
-        : view === 'gestao' ? <Divergencias /> : <Conferencia />}
+      {view === 'conferencia' && <Conferencia />}
+      {view === 'armazenagem' && <Armazenagem />}
+      {view === 'ressuprimento' && <Ressuprimento role={role} />}
+      {view === 'divergencias' && <Divergencias />}
+      {view === 'estoque' && <Estoque role={role} />}
+      {view === 'kardex' && <Kardex />}
     </main>
   );
 }

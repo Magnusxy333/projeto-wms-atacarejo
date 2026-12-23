@@ -11,9 +11,11 @@ export const hasToken = () => token !== null;
 export const newKey = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-export async function api<T>(path: string, body?: object, key?: string): Promise<T> {
+export async function api<T>(
+  path: string, body?: object, key?: string, method: 'GET' | 'POST' | 'PATCH' = body ? 'POST' : 'GET',
+): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
-    method: body ? 'POST' : 'GET',
+    method,
     headers: {
       ...(body ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
