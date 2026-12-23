@@ -4,8 +4,11 @@ import type pg from 'pg';
 import type { Env } from './config/env.js';
 import { registerErrorHandler } from './http/errors.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { invoiceRoutes } from './modules/invoices/routes.js';
 import { locationRoutes } from './modules/locations/routes.js';
 import { productRoutes } from './modules/products/routes.js';
+import { receivingRoutes } from './modules/receiving/routes.js';
+import { supplierRoutes } from './modules/suppliers/routes.js';
 
 export async function buildApp({ env, pool }: { env: Env; pool: pg.Pool }) {
   const app = Fastify({ logger: { level: env.LOG_LEVEL } });
@@ -24,6 +27,9 @@ export async function buildApp({ env, pool }: { env: Env; pool: pg.Pool }) {
     authRoutes(api, pool);
     locationRoutes(api, pool);
     productRoutes(api, pool);
+    supplierRoutes(api, pool);
+    invoiceRoutes(api, pool);
+    receivingRoutes(api, pool);
   }, { prefix: '/api/v1' });
 
   return app;
