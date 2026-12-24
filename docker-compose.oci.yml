@@ -1,0 +1,8 @@
+# Uso: docker compose -f docker-compose.yml -f docker-compose.web.yml -f docker-compose.oci.yml up -d --build
+# Só é necessário com OCI_AUTH=config_file.
+services:
+  api:
+    environment:
+      OCI_CONFIG_FILE: /home/node/.oci/config
+    volumes:
+      - ${OCI_CONFIG_DIR:?defina OCI_CONFIG_DIR com a pasta .oci}:/home/node/.oci:ro

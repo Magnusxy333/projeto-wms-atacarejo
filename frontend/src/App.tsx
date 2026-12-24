@@ -3,6 +3,8 @@ import { api, hasToken, setToken } from './api/client';
 import Armazenagem from './pages/coletor/Armazenagem';
 import Conferencia from './pages/coletor/Conferencia';
 import Ressuprimento from './pages/coletor/Ressuprimento';
+import Copiloto from './pages/gestao/Copiloto';
+import Dashboard from './pages/gestao/Dashboard';
 import Divergencias from './pages/gestao/Divergencias';
 import Estoque from './pages/gestao/Estoque';
 import Kardex from './pages/gestao/Kardex';
@@ -15,6 +17,8 @@ const VIEWS = {
   divergencias: { label: 'Divergências', roles: ['GERENTE'] },
   estoque: { label: 'Estoque', roles: ['GERENTE', 'OPERADOR'] },
   kardex: { label: 'Kardex', roles: ['GERENTE'] },
+  dashboard: { label: 'Dashboard', roles: ['GERENTE'] },
+  copiloto: { label: 'Copiloto', roles: ['GERENTE'] },
 };
 type View = keyof typeof VIEWS;
 
@@ -61,6 +65,8 @@ export default function App() {
       {view === 'divergencias' && <Divergencias />}
       {view === 'estoque' && <Estoque role={role} />}
       {view === 'kardex' && <Kardex />}
+      {view === 'dashboard' && <Dashboard />}
+      {view === 'copiloto' && <Copiloto />}
     </main>
   );
 }

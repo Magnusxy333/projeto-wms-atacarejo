@@ -4,6 +4,12 @@ x-api-env: &api-env
   DATABASE_URL: postgres://wms_api:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
   JWT_SECRET: ${JWT_SECRET}
   AI_PROVIDER: ${AI_PROVIDER:-mock}
+  AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-30000}
+  OCI_AUTH: ${OCI_AUTH:-config_file}
+  OCI_CONFIG_PROFILE: ${OCI_CONFIG_PROFILE:-DEFAULT}
+  OCI_COMPARTMENT_ID: ${OCI_COMPARTMENT_ID:-}
+  OCI_GENAI_ENDPOINT: ${OCI_GENAI_ENDPOINT:-}
+  OCI_GENAI_MODEL_ID: ${OCI_GENAI_MODEL_ID:-}
 
 services:
   postgres:
@@ -46,7 +52,9 @@ services:
   api-test:
     profiles: ["test"]
     build: { context: ., dockerfile: backend/Dockerfile, target: build }
-    environment: *api-env
+    environment:
+      <<: *api-env
+      AI_PROVIDER: mock # testes nunca chamam a OCI
     command: ["sh", "-c", "npm run lint && npm run typecheck && npm test"]
     depends_on:
       postgres: { condition: service_healthy }
