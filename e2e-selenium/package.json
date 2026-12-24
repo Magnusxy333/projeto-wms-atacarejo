@@ -1,0 +1,19 @@
+{
+  "name": "wms-e2e",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "selenium-webdriver": "^4.27.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/selenium-webdriver": "^4.1.27",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

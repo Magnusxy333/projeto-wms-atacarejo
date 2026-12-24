@@ -1,0 +1,45 @@
+# Sobreposição para E2E. Usar com o projeto "wms-e2e" (volume próprio, separado do de desenvolvimento).
+# Requer Docker Compose 2.24.4 ou superior (tags !reset e !override).
+services:
+  postgres:
+    ports: !reset []
+    volumes:
+      - ./database/seed-e2e.sql:/docker-entrypoint-initdb.d/03-seed-e2e.sql:ro
+
+  api:
+    ports: !reset []
+    environment:
+      AI_PROVIDER: mock
+      OCI_COMPARTMENT_ID: ""
+      OCI_GENAI_ENDPOINT: ""
+      OCI_GENAI_MODEL_ID: ""
+
+  web:
+    # o Selenium compartilha a rede deste serviço, por isso o VNC é publicado aqui
+    ports: !override
+      - "127.0.0.1:${E2E_VNC_PORT:-7900}:7900"
+
+  selenium:
+    profiles: ["e2e"]
+    image: selenium/standalone-chrome:4.53.0-20261120
+    # mesma rede do web: o navegador abre http://localhost:8080, que é um contexto seguro
+    network_mode: "service:web"
+    shm_size: 2gb
+    depends_on:
+      web: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:4444/status | grep -Eq '\"ready\": *true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  e2e:
+    profiles: ["e2e"]
+    build: ./e2e-selenium
+    environment:
+      E2E_BASE_URL: http://localhost:8080
+      SELENIUM_URL: http://web:4444/wd/hub
+    volumes:
+      - ./e2e-selenium/artifacts:/e2e/artifacts
+    depends_on:
+      selenium: { condition: service_healthy }
