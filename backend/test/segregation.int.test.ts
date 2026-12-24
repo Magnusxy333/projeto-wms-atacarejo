@@ -5,7 +5,8 @@ import { loadEnv } from '../src/config/env.js';
 import { createPool } from '../src/db/pool.js';
 import { hashPassword } from '../src/modules/auth/service.js';
 
-const env = loadEnv({ ...process.env, LOG_LEVEL: 'silent' });
+const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const env = loadEnv({ ...process.env, DATABASE_URL: databaseUrl, LOG_LEVEL: 'silent' });
 const pool = createPool(env.DATABASE_URL);
 const run = randomUUID().slice(0, 8);
 

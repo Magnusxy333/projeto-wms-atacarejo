@@ -36,6 +36,29 @@ services:
       timeout: 3s
       retries: 30
 
+  postgres-test:
+    profiles: ["test"]
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}_test
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      PGUSER: ${POSTGRES_USER}
+      PGDATABASE: ${POSTGRES_DB}_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./database/zz-app-user.sh:/docker-entrypoint-initdb.d/zz-app-user.sh:ro
+      - ./database:/wms/database:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -d ${POSTGRES_DB}_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
   api:
     build: { context: ., dockerfile: backend/Dockerfile, target: runtime }
     environment: *api-env
@@ -54,10 +77,12 @@ services:
     build: { context: ., dockerfile: backend/Dockerfile, target: build }
     environment:
       <<: *api-env
+      DATABASE_URL: postgres://wms_api:${APP_DB_PASSWORD}@postgres-test:5432/${POSTGRES_DB}_test
+      TEST_DATABASE_URL: postgres://wms_api:${APP_DB_PASSWORD}@postgres-test:5432/${POSTGRES_DB}_test
       AI_PROVIDER: mock # testes nunca chamam a OCI
     command: ["sh", "-c", "npm run lint && npm run typecheck && npm test"]
     depends_on:
-      postgres: { condition: service_healthy }
+      postgres-test: { condition: service_healthy }
 
 volumes:
   pgdata:

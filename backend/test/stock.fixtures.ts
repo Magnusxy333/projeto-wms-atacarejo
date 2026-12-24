@@ -7,7 +7,7 @@ import { insertEntry } from '../src/modules/stock/ledger.repository.js';
 
 /** Cada teste cria os próprios cadastros: o ledger é imutável e não há limpeza. */
 export async function setup() {
-  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 25 });
+  const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL, max: 25 });
   const app = await buildApp({ env: { JWT_SECRET: 'segredo-de-teste', LOG_LEVEL: 'silent' } as Env, pool });
   await app.ready();
 

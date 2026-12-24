@@ -6,7 +6,8 @@ import { MockAiProvider } from '../src/ai/MockAiProvider.js';
 import { buildApp } from '../src/app.js';
 import { loadEnv } from '../src/config/env.js';
 
-const env = loadEnv({ ...process.env, AI_PROVIDER: 'mock', LOG_LEVEL: 'silent' });
+const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const env = loadEnv({ ...process.env, DATABASE_URL: databaseUrl, AI_PROVIDER: 'mock', LOG_LEVEL: 'silent' });
 const pool = new pg.Pool({ connectionString: env.DATABASE_URL });
 const tag = randomUUID().slice(0, 8).toUpperCase();
 
