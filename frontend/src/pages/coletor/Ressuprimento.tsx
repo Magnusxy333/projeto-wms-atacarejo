@@ -48,15 +48,15 @@ export default function Ressuprimento({ role }: { role: string }) {
   });
 
   return (
-    <section data-testid="ressuprimento">
-      <h1 className="mb-2 text-xl font-semibold">Ressuprimento</h1>
+    <section data-testid="ressuprimento" className="card">
+      <h1 className="page-title mb-3">Ressuprimento</h1>
       <Message testId="ressuprimento" value={message} />
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="panel flex flex-wrap items-end gap-3">
         <button className={buttonClass} data-testid="ressuprimento-atualizar" disabled={busy}
           onClick={() => void run(load)}>Atualizar</button>
         {canManage && (
           <>
-            <label className="grid gap-1">Depósito (ID)
+            <label className="field">Depósito (ID)
               <input className={`${inputClass} w-28`} type="number" min={1} value={warehouse}
                 data-testid="ressuprimento-deposito" onChange={(e) => setWarehouse(e.target.value)} />
             </label>
@@ -65,17 +65,17 @@ export default function Ressuprimento({ role }: { role: string }) {
           </>
         )}
       </div>
-      {tasks.length === 0 && !busy && <p className="mt-3">Nenhuma tarefa pendente.</p>}
-      <ul className="mt-3 space-y-3">
+      {tasks.length === 0 && !busy && <p className="empty mt-4">Nenhuma tarefa pendente.</p>}
+      <ul className="mt-4 space-y-4">
         {tasks.map((t) => (
-          <li key={t.id} className="rounded border border-slate-300 p-3"
+          <li key={t.id} className="panel"
             data-testid={`ressuprimento-tarefa-${t.id}`}>
-            <p className="font-semibold">{t.product_name}</p>
-            <p>Levar {t.quantity_base} {t.base_uom} do lote {t.lot_code}, validade {formatDate(t.expiry_date)}</p>
-            <p className="text-lg">De <strong>{t.from_code}</strong> para <strong>{t.to_code}</strong></p>
-            <div className="mt-2 flex gap-2">
+            <p className="section-title">{t.product_name}</p>
+            <p className="my-1 tabular-nums">Levar {t.quantity_base} {t.base_uom} do lote {t.lot_code}, validade {formatDate(t.expiry_date)}</p>
+            <p className="rounded border border-slate-200 bg-white p-3 text-xl">De <strong>{t.from_code}</strong> para <strong>{t.to_code}</strong></p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               {canExecute && (
-                <button className={primaryClass} data-testid={`ressuprimento-executar-${t.id}`}
+                <button className={`${primaryClass} min-h-14 flex-1 text-lg`} data-testid={`ressuprimento-executar-${t.id}`}
                   disabled={busy} onClick={() => void execute(t.id)}>Confirmar movimentação</button>
               )}
               {canManage && (

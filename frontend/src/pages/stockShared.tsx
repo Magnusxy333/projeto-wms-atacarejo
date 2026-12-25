@@ -8,9 +8,9 @@ export interface Balance {
   lot_status: 'LIBERADO' | 'BLOQUEADO'; quantity_base: number;
 }
 
-export const inputClass = 'rounded border border-slate-400 px-3 py-2';
-export const buttonClass = 'rounded border border-slate-400 px-3 py-2 disabled:opacity-50';
-export const primaryClass = 'rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50';
+export const inputClass = 'rounded border border-slate-300 bg-white p-3 text-base font-normal text-slate-900';
+export const buttonClass = 'rounded border border-slate-300 bg-slate-100 px-4 py-3 font-medium text-slate-800 hover:not-disabled:bg-slate-200 disabled:opacity-50';
+export const primaryClass = 'rounded bg-slate-800 px-4 py-3 font-medium text-white hover:not-disabled:bg-slate-700 disabled:opacity-50';
 
 export const formatDate = (value: string | null) =>
   value ? value.split('-').reverse().join('/') : 'sem validade';
@@ -51,7 +51,7 @@ export function Message({ testId, value }: { testId: string; value: { ok: boolea
   if (!value) return null;
   return (
     <p role={value.ok ? 'status' : 'alert'} data-testid={`${testId}-${value.ok ? 'sucesso' : 'erro'}`}
-      className={`my-2 rounded p-2 ${value.ok ? 'bg-green-100 text-green-900' : 'bg-red-100 text-red-900'}`}>
+      className={`my-3 ${value.ok ? 'alert-success' : 'alert-error'}`}>
       {value.text}
     </p>
   );

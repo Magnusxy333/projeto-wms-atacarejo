@@ -39,21 +39,21 @@ export function FilterBar(
   { state: ReturnType<typeof useFilters>; disabled?: boolean; children?: ReactNode },
 ) {
   const { warehouses, filters, setFilters, error } = state;
-  if (error) return <p role="alert" className="text-red-700">{error}</p>;
-  if (warehouses?.length === 0) return <p>Nenhum depósito ativo. Cadastre um para continuar.</p>;
+  if (error) return <p role="alert" className="alert-error">{error}</p>;
+  if (warehouses?.length === 0) return <p className="empty">Nenhum depósito ativo. Cadastre um para continuar.</p>;
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="flex flex-col text-sm">
+    <div className="panel flex flex-wrap items-end gap-3">
+      <label className="field">
         Depósito
-        <select data-testid="copilot-warehouse" className="rounded border px-2 py-2" disabled={disabled}
+        <select data-testid="copilot-warehouse" className="min-w-44 text-base font-normal" disabled={disabled}
           value={filters.warehouseId ?? ''}
           onChange={(e) => setFilters({ ...filters, warehouseId: Number(e.target.value) })}>
           {warehouses?.map((w) => <option key={w.id} value={w.id}>{w.code} ({w.name})</option>)}
         </select>
       </label>
-      <label className="flex flex-col text-sm">
+      <label className="field">
         Vencimento em até
-        <select data-testid="copilot-horizon" className="rounded border px-2 py-2" disabled={disabled}
+        <select data-testid="copilot-horizon" className="min-w-44 text-base font-normal" disabled={disabled}
           value={filters.horizon}
           onChange={(e) => setFilters({ ...filters, horizon: e.target.value === '7' ? 7 : 15 })}>
           <option value={7}>7 dias</option>

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, newKey } from '../../api/client';
 
-interface Receipt { id: number; status: string }
+interface Receipt { id: number; status: string; invoice_number?: string }
 interface Count { id: number; sku: string; product_name: string; quantity: number; uom: string; lot_code: string; damaged: boolean }
+
+const SUCCESS = ['Contagem registada', 'Conferência finalizada'];
+const secondary = 'border border-slate-300 bg-slate-100 text-slate-800 hover:not-disabled:bg-slate-200';
 
 const empty = { code: '', uom: '', quantity: '', lot_code: '', expiry_date: '', damaged: false };
 
@@ -54,41 +57,56 @@ export default function Conferencia() {
   };
 
   return (
-    <section className="flex flex-col gap-3">
-      <h1 className="text-xl font-bold">Conferência</h1>
-      {message && <p data-testid="conf-message">{message}</p>}
+    <section className="card flex flex-col gap-4">
+      <h1 className="page-title">Conferência</h1>
+      {message && (
+        <p data-testid="conf-message" className={SUCCESS.includes(message) ? 'alert-success' : 'alert-error'}>
+          {message}
+        </p>
+      )}
       {selected === null ? (
         receipts.filter((r) => r.status !== 'FINALIZADO').map((r) => (
-          <button key={r.id} data-testid={`receipt-${r.id}`} onClick={() => open(r.id)}>Recebimento #{r.id}</button>
+          <button key={r.id} data-testid={`receipt-${r.id}`} className={`${secondary} min-h-16 p-4 text-left text-lg`}
+            onClick={() => open(r.id)}>
+            Recebimento #{r.id}{r.invoice_number && ` · NF ${r.invoice_number}`} · <span className="badge">{r.status}</span>
+          </button>
         ))
       ) : (
         <>
-          <button onClick={() => setSelected(null)}>Voltar</button>
-          <input data-testid="count-code" placeholder="Código de barras ou SKU" value={form.code} onChange={(e) => change({ code: e.target.value })} />
-          <select data-testid="count-uom" value={form.uom} onChange={(e) => change({ uom: e.target.value })}>
+          <button className={`${secondary} self-start`} onClick={() => setSelected(null)}>Voltar</button>
+          <label className="field">Código de barras ou SKU
+          <input className="text-lg font-normal" data-testid="count-code" placeholder="Código de barras ou SKU" value={form.code} onChange={(e) => change({ code: e.target.value })} />
+          </label>
+          <label className="field">Unidade
+          <select className="text-base font-normal" data-testid="count-uom" value={form.uom} onChange={(e) => change({ uom: e.target.value })}>
             <option value="">Unidade do código de barras</option>
             {['UN', 'G', 'ML', 'CAIXA_MASTER', 'PALETE'].map((u) => <option key={u}>{u}</option>)}
           </select>
-          <input data-testid="count-quantity" type="number" min="1" placeholder="Quantidade" value={form.quantity} onChange={(e) => change({ quantity: e.target.value })} />
-          <input data-testid="count-lot" placeholder="Lote" value={form.lot_code} onChange={(e) => change({ lot_code: e.target.value })} />
-          <label>Validade
-            <input data-testid="count-expiry" type="date" value={form.expiry_date} onChange={(e) => change({ expiry_date: e.target.value })} />
           </label>
-          <label className="flex items-center gap-2">
-            <input data-testid="count-damaged" className="!w-auto" type="checkbox" checked={form.damaged} onChange={(e) => change({ damaged: e.target.checked })} />
+          <label className="field">Quantidade
+          <input className="text-lg font-normal tabular-nums" data-testid="count-quantity" type="number" min="1" placeholder="Quantidade" value={form.quantity} onChange={(e) => change({ quantity: e.target.value })} />
+          </label>
+          <label className="field">Lote
+          <input className="text-lg font-normal" data-testid="count-lot" placeholder="Lote" value={form.lot_code} onChange={(e) => change({ lot_code: e.target.value })} />
+          </label>
+          <label className="field">Validade
+            <input className="text-base font-normal" data-testid="count-expiry" type="date" value={form.expiry_date} onChange={(e) => change({ expiry_date: e.target.value })} />
+          </label>
+          <label className="panel flex min-h-14 items-center gap-3 font-medium">
+            <input data-testid="count-damaged" type="checkbox" checked={form.damaged} onChange={(e) => change({ damaged: e.target.checked })} />
             Avariado
           </label>
-          <button data-testid="count-save" disabled={busy || !form.code || !form.quantity || !form.lot_code} onClick={save}>Registar</button>
-          <ul>
+          <button className="min-h-14 text-lg" data-testid="count-save" disabled={busy || !form.code || !form.quantity || !form.lot_code} onClick={save}>Registar</button>
+          <ul className={counts.length ? 'panel' : 'hidden'}>
             {counts.map((c) => (
-              <li key={c.id} className="border-b py-2">
+              <li key={c.id} className="border-b border-slate-200 py-3 tabular-nums last:border-b-0">
                 {c.product_name} · {c.quantity} {c.uom} · lote {c.lot_code}{c.damaged && ' · avariado'}
               </li>
             ))}
           </ul>
-          <button data-testid="count-finish" disabled={busy || counts.length === 0} onClick={finish}>Finalizar conferência</button>
+          <button className="min-h-14 border-2 border-slate-800 bg-white text-slate-900 hover:not-disabled:bg-slate-100" data-testid="count-finish" disabled={busy || counts.length === 0} onClick={finish}>Finalizar conferência</button>
         </>
       )}
     </section>
   );
-}
+}

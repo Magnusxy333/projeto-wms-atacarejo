@@ -72,32 +72,32 @@ export default function Estoque({ role }: { role: string }) {
   });
 
   return (
-    <section data-testid="estoque">
-      <h1 className="mb-2 text-xl font-semibold">Estoque</h1>
+    <section data-testid="estoque" className="card">
+      <h1 className="page-title mb-3">Estoque</h1>
       <Message testId="estoque" value={message} />
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => load(sku)); }}>
-        <input className={inputClass} data-testid="estoque-filtro-sku" placeholder="SKU exato"
+      <form className="panel flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => load(sku)); }}>
+        <input className={`${inputClass} min-w-0 flex-1 sm:max-w-xs`} data-testid="estoque-filtro-sku" placeholder="SKU exato"
           aria-label="SKU" value={sku} onChange={(e) => setSku(e.target.value)} />
         <button className={buttonClass} data-testid="estoque-buscar" disabled={busy}>Buscar</button>
       </form>
 
       {selected && (
-        <form className="my-3 grid gap-2 rounded border border-slate-400 p-3"
+        <form className="panel my-4 grid gap-3 border-slate-400"
           onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          <h2 className="font-semibold">
+          <h2 className="section-title">
             {selected.product_name}, lote {selected.lot_code}, em {selected.location_code}
           </h2>
           <select className={inputClass} data-testid="estoque-acao" aria-label="Ação" value={action}
             onChange={(e) => { setAction(e.target.value as Action); setText(''); }}>
             {options.map((a) => <option key={a} value={a}>{ACTIONS[a]}</option>)}
           </select>
-          <label className="grid gap-1">
+          <label className="field">
             {action === 'ajuste' ? 'Diferença (negativa para baixar)' : 'Quantidade'} ({selected.base_uom})
             <input className={inputClass} data-testid="estoque-quantidade" type="number" step={1} required
               min={action === 'ajuste' ? undefined : 1} value={quantity}
               onChange={(e) => setQuantity(e.target.value)} />
           </label>
-          <label className="grid gap-1">
+          <label className="field">
             {action === 'transferir' ? 'Código do endereço de destino' : 'Motivo'}
             <input className={inputClass} data-testid="estoque-texto" required
               minLength={action === 'transferir' ? 1 : 3} value={text}
@@ -113,25 +113,25 @@ export default function Estoque({ role }: { role: string }) {
         </form>
       )}
 
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-left" data-testid="estoque-tabela">
+      <div className="table-wrap mt-4">
+        <table className="data-table" data-testid="estoque-tabela">
           <thead>
             <tr><th>Produto</th><th>Lote</th><th>Validade</th><th>Endereço</th>
-              <th className="text-right">Saldo</th><th>Ações</th></tr>
+              <th className="num">Saldo</th><th className="!pl-10">Ações</th></tr>
           </thead>
           <tbody>
             {items.map((b) => {
               const expired = b.expiry_date !== null && b.expiry_date < today;
               const row = `${b.lot_id}-${b.location_id}`;
               return (
-                <tr key={row} className={`border-t ${expired ? 'bg-red-50' : ''}`}
+                <tr key={row} className={expired ? '!bg-red-50' : undefined}
                   data-testid={`estoque-linha-${row}`}>
-                  <td className="py-2">{b.product_name}<br /><small>{b.sku}</small></td>
-                  <td>{b.lot_code}{b.lot_status === 'BLOQUEADO' && <strong> (bloqueado)</strong>}</td>
-                  <td>{formatDate(b.expiry_date)}{expired && <strong> (vencido)</strong>}</td>
+                  <td>{b.product_name}<br /><small className="text-slate-500">{b.sku}</small></td>
+                  <td>{b.lot_code}{b.lot_status === 'BLOQUEADO' && <strong className="text-red-700"> (bloqueado)</strong>}</td>
+                  <td className="tabular-nums whitespace-nowrap">{formatDate(b.expiry_date)}{expired && <strong className="text-red-700"> (vencido)</strong>}</td>
                   <td>{b.location_code}</td>
-                  <td className="text-right tabular-nums">{b.quantity_base} {b.base_uom}</td>
-                  <td className="space-x-1">
+                  <td className="num">{b.quantity_base} {b.base_uom}</td>
+                  <td className="space-x-2 whitespace-nowrap !pl-10">
                     {b.location_role !== 'STAGING' || isManager ? (
                       <button className={buttonClass} data-testid={`estoque-movimentar-${row}`}
                         onClick={() => select(b)}>Movimentar</button>
@@ -149,7 +149,7 @@ export default function Estoque({ role }: { role: string }) {
           </tbody>
         </table>
       </div>
-      {items.length === 0 && !busy && <p>Nenhum saldo encontrado.</p>}
+      {items.length === 0 && !busy && <p className="empty mt-3">Nenhum saldo encontrado.</p>}
     </section>
   );
 }
