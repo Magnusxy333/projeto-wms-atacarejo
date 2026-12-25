@@ -45,28 +45,68 @@ export default function App() {
   }, [logged]);
 
   if (!logged) return <Login onLogin={() => setLogged(true)} />;
-  if (role === null) return <p className="p-4">A carregar…</p>;
+  if (role === null) return <p className="card mx-auto mt-6 max-w-xl text-center">A carregar…</p>;
+
+  const narrow = ['conferencia', 'armazenagem', 'ressuprimento'].includes(view);
 
   return (
-    <main className="mx-auto max-w-5xl p-4">
-      <nav className="mb-4 flex flex-wrap gap-2">
-        {allowed(role).map((v) => (
-          <button key={v} data-testid={`nav-${v}`} aria-current={view === v ? 'page' : undefined}
-            className={`rounded border px-3 py-2 ${view === v ? 'bg-slate-800 text-white' : ''}`}
-            onClick={() => setView(v)}>
-            {VIEWS[v].label}
+    <>
+      <header className="w-full bg-wms-primary text-white shadow-sm">
+        <div className="bg-[#7542a8]">
+          <div className="mx-auto flex max-w-7xl items-center px-4 py-1.5">
+            <span className="text-4xl mb-4 font-semibold tracking-wide text-white/90">
+              Sistema de Armazenagem e Distribuição
+            </span>
+          </div>
+        </div>
+
+        <div className="mx-auto flex max-w-7xl items-stretch">
+          <nav
+            aria-label="Navegação principal"
+            className="flex min-w-0 flex-1 flex-nowrap items-stretch overflow-x-auto divide-x divide-white/25 border-x border-white/25"
+          >
+            {allowed(role).map((v) => {
+              const active = view === v;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  data-testid={`nav-${v}`}
+                  aria-current={active ? 'page' : undefined}
+                  className={`shrink-0 whitespace-nowrap rounded-none px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80 ${
+                    active
+                      ? 'bg-wms-primary-deep text-white hover:bg-wms-primary-deep'
+                      : 'bg-transparent text-white/90 hover:bg-wms-primary-hover hover:text-white'
+                  }`}
+                  onClick={() => setView(v)}
+                >
+                  {VIEWS[v].label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <button
+            type="button"
+            data-testid="nav-sair"
+            className="shrink-0 whitespace-nowrap rounded-none border-r border-white/25 bg-transparent px-5 py-3 text-sm font-medium text-white/90 transition-colors hover:bg-red-800/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
+            onClick={logout}
+          >
+            Sair
           </button>
-        ))}
-        <button data-testid="nav-sair" className="ml-auto px-3 py-2" onClick={logout}>Sair</button>
-      </nav>
-      {view === 'conferencia' && <Conferencia />}
-      {view === 'armazenagem' && <Armazenagem />}
-      {view === 'ressuprimento' && <Ressuprimento role={role} />}
-      {view === 'divergencias' && <Divergencias />}
-      {view === 'estoque' && <Estoque role={role} />}
-      {view === 'kardex' && <Kardex />}
-      {view === 'dashboard' && <Dashboard />}
-      {view === 'copiloto' && <Copiloto />}
-    </main>
+        </div>
+      </header>
+
+      <main className={`mx-auto p-4 sm:p-6 ${narrow ? 'max-w-3xl' : 'max-w-7xl'}`}>
+        {view === 'conferencia' && <Conferencia />}
+        {view === 'armazenagem' && <Armazenagem />}
+        {view === 'ressuprimento' && <Ressuprimento role={role} />}
+        {view === 'divergencias' && <Divergencias />}
+        {view === 'estoque' && <Estoque role={role} />}
+        {view === 'kardex' && <Kardex />}
+        {view === 'dashboard' && <Dashboard />}
+        {view === 'copiloto' && <Copiloto />}
+      </main>
+    </>
   );
 }

@@ -15,8 +15,8 @@ interface Summary { id: number; status: 'SUCESSO' | 'ERRO'; model_id: string; cr
 interface Report extends Summary { plan: Plan | null; snapshot: Snapshot }
 
 const COLOR = {
-  CRITICA: 'border-red-600', ALTA: 'border-orange-500',
-  MEDIA: 'border-yellow-500', BAIXA: 'border-slate-400',
+  CRITICA: 'border-l-red-600', ALTA: 'border-l-amber-600',
+  MEDIA: 'border-l-amber-300', BAIXA: 'border-l-slate-400',
 };
 const when = (iso: string) => new Date(iso).toLocaleString('pt-BR');
 
@@ -62,48 +62,48 @@ export default function Copiloto() {
   };
 
   return (
-    <div>
-      <h1 className="mb-1 text-xl font-bold">Copiloto de prevenção de perdas</h1>
-      <p className="mb-3 text-sm">O plano é uma recomendação. Nada é executado automaticamente.</p>
+    <div className="card">
+      <h1 className="page-title mb-1">Copiloto de prevenção de perdas</h1>
+      <p className="mb-3 text-sm text-slate-600">O plano é uma recomendação. Nada é executado automaticamente.</p>
       <FilterBar state={state} disabled={busy}>
         <button data-testid="copilot-generate" disabled={busy || warehouseId === null}
-          className="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50"
+          
           onClick={() => void generate()}>
           {busy ? 'A gerar plano…' : 'Gerar plano'}
         </button>
       </FilterBar>
-      {error && <p role="alert" data-testid="copilot-error" className="mt-3 text-red-700">{error}</p>}
+      {error && <p role="alert" data-testid="copilot-error" className="alert-error mt-3">{error}</p>}
 
       {report?.plan && (
         <section data-testid="copilot-plan" className="mt-5">
-          <p className="text-sm">Gerado em {when(report.created_at)} por {report.model_id}</p>
-          <p className="my-2">{report.plan.resumo}</p>
-          {report.plan.alertas_dados.map((a) => <p key={a} className="text-sm">Atenção: {a}</p>)}
-          {report.plan.acoes.length === 0 && <p>Nenhuma ação sugerida.</p>}
+          <p className="text-sm text-slate-500">Gerado em {when(report.created_at)} por {report.model_id}</p>
+          <p className="panel my-3">{report.plan.resumo}</p>
+          {report.plan.alertas_dados.map((a) => <p key={a} className="alert-warning mt-2">Atenção: {a}</p>)}
+          {report.plan.acoes.length === 0 && <p className="empty mt-3">Nenhuma ação sugerida.</p>}
           {report.plan.acoes.map((a) => (
-            <article key={a.id} data-testid="copilot-action" className={`mt-3 border-l-4 pl-3 ${COLOR[a.prioridade]}`}>
-              <h2 className="font-semibold">{a.titulo}</h2>
-              <p className="text-sm">
+            <article key={a.id} data-testid="copilot-action" className={`panel mt-3 border-l-4 ${COLOR[a.prioridade]}`}>
+              <h2 className="section-title">{a.titulo}</h2>
+              <p className="mb-2 text-sm text-slate-600 tabular-nums">
                 Prioridade {a.prioridade.toLowerCase()}, {a.responsavel.toLowerCase()}, prazo de {a.prazo_horas} h
               </p>
               <p>{a.justificativa}</p>
-              <ol className="ml-5 list-decimal">{a.passos.map((p, i) => <li key={i}>{p}</li>)}</ol>
-              <p className="text-sm">
+              <ol className="my-2 ml-5 list-decimal space-y-1">{a.passos.map((p, i) => <li key={i}>{p}</li>)}</ol>
+              <p className="border-t border-slate-200 pt-2 text-sm text-slate-600">
                 Evidências: {a.evidencias.map((ref) => describeRef(report.snapshot, ref)).join('; ')}
               </p>
             </article>
           ))}
         </section>
       )}
-      {report && !report.plan && <p className="mt-5">Esta geração falhou e não tem plano.</p>}
+      {report && !report.plan && <p className="alert-error mt-5">Esta geração falhou e não tem plano.</p>}
 
       {history.length > 0 && (
         <section className="mt-8">
-          <h2 className="font-semibold">Histórico</h2>
-          <ul>
+          <h2 className="section-title mb-2">Histórico</h2>
+          <ul className="panel">
             {history.map((h) => (
               <li key={h.id}>
-                <button data-testid={`copilot-report-${h.id}`} className="py-1 underline" disabled={busy}
+                <button data-testid={`copilot-report-${h.id}`} className="bg-transparent px-0 py-2 text-slate-800 underline tabular-nums hover:not-disabled:bg-transparent hover:not-disabled:text-slate-600" disabled={busy}
                   onClick={() => void open(h.id)}>
                   {when(h.created_at)}{h.status === 'ERRO' ? ' (falhou)' : ''}
                 </button>

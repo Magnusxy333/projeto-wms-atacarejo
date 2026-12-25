@@ -1,5 +1,133 @@
 @import "tailwindcss";
 
-body { @apply bg-slate-100 text-slate-900; }
-input, select { @apply w-full rounded border border-slate-300 bg-white p-3; }
-button { @apply rounded bg-slate-800 px-4 py-3 font-medium text-white disabled:opacity-50; }
+@theme {
+  --color-wms-canvas: #4d4163;
+  --color-wms-surface: #ffffff;
+  --color-wms-surface-alt: #f5f2fa;
+  --color-wms-hover: #ece6f5;
+  --color-wms-border: #d8cfe6;
+
+  --color-wms-primary: #663399;
+  --color-wms-primary-hover: #52287a;
+  --color-wms-primary-deep: #3e1d5e;
+  --color-wms-accent: #9b6fd0;
+
+  --color-wms-ink: #1e162b;
+  --color-wms-muted: #554a69;
+  --color-wms-subtle: #7a6f8e;
+}
+
+@layer base {
+  body {
+    @apply bg-wms-canvas text-wms-ink;
+  }
+
+  input,
+  select {
+    @apply w-full rounded border border-wms-border bg-wms-surface p-3 text-wms-ink placeholder:text-wms-subtle;
+    @apply focus:border-wms-primary focus:outline-none focus:ring-2 focus:ring-wms-accent/35;
+    @apply disabled:opacity-50;
+  }
+
+  input[type='checkbox'] {
+    @apply size-6 shrink-0 accent-wms-primary;
+  }
+
+  button {
+    @apply cursor-pointer rounded bg-wms-primary px-4 py-3 font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  button:hover:not(:disabled) {
+    @apply bg-wms-primary-hover;
+  }
+
+  button:active:not(:disabled) {
+    @apply bg-wms-primary-deep;
+  }
+
+  button:focus-visible {
+    @apply outline-2 outline-offset-2 outline-wms-accent;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-wms-border bg-wms-surface p-4 shadow-sm sm:p-6;
+  }
+
+  .panel {
+    @apply rounded-lg border border-wms-border bg-wms-surface-alt p-4;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold text-balance text-wms-ink;
+  }
+
+  .section-title {
+    @apply text-lg font-bold text-wms-ink;
+  }
+
+  .field {
+    @apply grid gap-1 text-sm font-medium text-wms-muted;
+  }
+
+  .empty {
+    @apply rounded-lg border border-dashed border-wms-border bg-wms-surface-alt p-4 text-center text-wms-muted;
+  }
+
+  .alert-error {
+    @apply rounded-lg border-2 border-red-300 bg-red-50 p-3 font-medium text-red-900;
+  }
+
+  .alert-success {
+    @apply rounded-lg border-2 border-emerald-300 bg-emerald-50 p-3 font-medium text-emerald-900;
+  }
+
+  .alert-warning {
+    @apply rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900;
+  }
+
+  .badge {
+    @apply inline-block rounded border border-wms-border bg-wms-hover px-2 text-sm font-medium text-wms-muted;
+  }
+
+  .badge-success {
+    @apply border-emerald-300 bg-emerald-50 text-emerald-800;
+  }
+
+  .badge-warning {
+    @apply border-amber-300 bg-amber-50 text-amber-900;
+  }
+
+  .badge-danger {
+    @apply border-red-300 bg-red-50 text-red-800;
+  }
+
+  .table-wrap {
+    @apply overflow-x-auto rounded-lg border border-wms-border;
+  }
+
+  .data-table {
+    @apply w-full text-left text-sm;
+  }
+
+  .data-table th {
+    @apply border-b border-wms-border bg-wms-surface-alt px-4 py-3 font-semibold whitespace-nowrap text-wms-muted;
+  }
+
+  .data-table td {
+    @apply border-b border-wms-border px-4 py-3 align-middle;
+  }
+
+  .data-table tbody tr {
+    @apply hover:bg-wms-hover;
+  }
+
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .data-table .num {
+    @apply text-right tabular-nums whitespace-nowrap;
+  }
+}
