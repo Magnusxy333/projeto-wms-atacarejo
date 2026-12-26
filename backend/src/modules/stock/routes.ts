@@ -17,8 +17,15 @@ const balancesQuery = z.object({
   warehouse_id: id.optional(), product_id: id.optional(), sku: z.string().optional(),
   location_code: z.string().optional(),
   location_role: z.enum(['ARMAZENAGEM', 'STAGING', 'QUARENTENA']).optional(),
-  limit: z.coerce.number().int().min(1).max(500).default(100),
-  offset: z.coerce.number().int().min(0).default(0),
+  q: z.string().trim().max(100).optional(),
+  zone: z.enum(['SECO', 'RESFRIADO', 'CONGELADO', 'HORTIFRUTI', 'QUIMICOS']).optional(),
+  level_type: z.enum(['PISO_PICKING', 'AEREO_PULMAO']).optional(),
+  status: z.enum(['LIBERADO', 'BLOQUEADO']).optional(),
+  expiring_days: z.coerce.number().int().min(1).max(3650).optional(),
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+  // 500 porque a tela de Armazenagem carrega o staging inteiro de uma vez
+  limit: z.coerce.number().int().min(1).max(500).default(50),
+  offset: z.coerce.number().int().min(0).optional(),
 });
 const ledgerQuery = z.object({
   product_id: id.optional(), sku: z.string().optional(), movement_type: movementType.optional(),

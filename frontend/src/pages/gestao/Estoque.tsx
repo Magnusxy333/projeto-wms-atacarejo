@@ -13,10 +13,31 @@ const ACTIONS = {
 };
 type Action = keyof typeof ACTIONS;
 
+const PAGE_SIZE = 50;
+const NO_FILTERS = { q: '', zone: '', level_type: '', status: '', expiring_days: '' };
+type Filters = typeof NO_FILTERS;
+
+const FILTERS: { name: Exclude<keyof Filters, 'q'>; label: string; options: [string, string][] }[] = [
+  { name: 'zone', label: 'Zona', options: [
+    ['', 'Todas'], ['SECO', 'Seco'], ['RESFRIADO', 'Resfriado'], ['CONGELADO', 'Congelado'],
+    ['HORTIFRUTI', 'Hortifruti'], ['QUIMICOS', 'Químicos']] },
+  { name: 'level_type', label: 'Nível', options: [
+    ['', 'Todos'], ['PISO_PICKING', 'Piso (picking)'], ['AEREO_PULMAO', 'Aéreo (pulmão)']] },
+  { name: 'status', label: 'Status do lote', options: [
+    ['', 'Todos'], ['LIBERADO', 'Liberado'], ['BLOQUEADO', 'Bloqueado']] },
+  { name: 'expiring_days', label: 'Vencimento', options: [
+    ['', 'Todos'], ['7', 'Vencidos e até 7 dias'], ['15', 'Vencidos e até 15 dias'],
+    ['30', 'Vencidos e até 30 dias']] },
+];
+
+interface BalancePage {
+  today: string; items: Balance[]; total: number; page: number; limit: number; total_pages: number;
+}
+
 export default function Estoque({ role }: { role: string }) {
-  const [items, setItems] = useState<Balance[]>([]);
-  const [today, setToday] = useState('');
-  const [sku, setSku] = useState('');
+  const [data, setData] = useState<BalancePage | null>(null);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Balance | null>(null);
   const [action, setAction] = useState<Action>('transferir');
   const [quantity, setQuantity] = useState('');
@@ -28,13 +49,32 @@ export default function Estoque({ role }: { role: string }) {
   const options = (Object.keys(ACTIONS) as Action[])
     .filter((a) => (a === 'transferir' ? canTransfer : isManager));
 
-  const load = useCallback(async (filter: string) => {
-    const query = filter ? `&sku=${encodeURIComponent(filter)}` : '';
-    const data = await api<{ today: string; items: Balance[] }>(`/stock/balances?limit=500${query}`);
-    setItems(data.items);
-    setToday(data.today);
+  const items = data?.items ?? [];
+  const today = data?.today ?? '';
+  const page = data?.page ?? 1;
+  const totalPages = Math.max(data?.total_pages ?? 1, 1);
+
+  const load = useCallback(async (next: Filters, nextPage: number) => {
+    const fetchPage = (n: number) => {
+      const query = new URLSearchParams({ page: String(n), limit: String(PAGE_SIZE) });
+      for (const [name, value] of Object.entries(next)) if (value) query.set(name, value);
+      return api<BalancePage>(`/stock/balances?${query}`);
+    };
+    let result = await fetchPage(nextPage);
+    // um movimento ou bloqueio pode esvaziar a última página
+    if (result.items.length === 0 && nextPage > 1) {
+      result = await fetchPage(Math.max(result.total_pages, 1));
+    }
+    setData(result);
+    setFilters(next);
   }, []);
-  useEffect(() => { void run(() => load('')); }, [load]);
+  useEffect(() => { void run(() => load(NO_FILTERS, 1)); }, [load]);
+
+  const show = (next: Filters, nextPage = 1) => {
+    setSelected(null);
+    void run(() => load(next, nextPage));
+  };
+  const clear = () => { setSearch(''); show(NO_FILTERS); };
 
   const select = (b: Balance) => {
     setSelected(b); setAction(options[0]!); setQuantity(''); setText('');
@@ -60,14 +100,14 @@ export default function Estoque({ role }: { role: string }) {
     await api(path, body, idem.keyFor({ path, body }));
     idem.done();
     setSelected(null);
-    await load(sku);
+    await load(filters, page);
     return 'Movimento registrado';
   });
 
   const toggleLot = (b: Balance) => run(async () => {
     const status = b.lot_status === 'LIBERADO' ? 'BLOQUEADO' : 'LIBERADO';
     await api(`/lots/${b.lot_id}/status`, { status }, undefined, 'PATCH');
-    await load(sku);
+    await load(filters, page);
     return status === 'BLOQUEADO' ? 'Lote bloqueado' : 'Lote liberado';
   });
 
@@ -75,10 +115,28 @@ export default function Estoque({ role }: { role: string }) {
     <section data-testid="estoque" className="card">
       <h1 className="page-title mb-3">Estoque</h1>
       <Message testId="estoque" value={message} />
-      <form className="panel flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => load(sku)); }}>
-        <input className={`${inputClass} min-w-0 flex-1 sm:max-w-xs`} data-testid="estoque-filtro-sku" placeholder="SKU exato"
-          aria-label="SKU" value={sku} onChange={(e) => setSku(e.target.value)} />
-        <button className={buttonClass} data-testid="estoque-buscar" disabled={busy}>Buscar</button>
+      <form className="panel grid gap-3"
+        onSubmit={(e) => { e.preventDefault(); show({ ...filters, q: search.trim() }); }}>
+        <div className="flex flex-wrap gap-2">
+          <input className={`${inputClass} min-w-0 flex-1`} data-testid="estoque-filtro-sku"
+            placeholder="SKU, produto, lote ou endereço" aria-label="SKU, produto, lote ou endereço"
+            value={search} onChange={(e) => setSearch(e.target.value)} />
+          <button className={buttonClass} data-testid="estoque-buscar" disabled={busy}>Buscar</button>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          {FILTERS.map((f) => (
+            <label key={f.name} className="field min-w-40 flex-1">
+              {f.label}
+              <select className="p-2" data-testid={`estoque-filtro-${f.name}`} disabled={busy}
+                value={filters[f.name]}
+                onChange={(e) => show({ ...filters, q: search.trim(), [f.name]: e.target.value })}>
+                {f.options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+              </select>
+            </label>
+          ))}
+          <button type="button" className={buttonClass} data-testid="estoque-limpar" disabled={busy}
+            onClick={clear}>Limpar filtros</button>
+        </div>
       </form>
 
       {selected && (
@@ -129,7 +187,7 @@ export default function Estoque({ role }: { role: string }) {
                   <td>{b.product_name}<br /><small className="text-slate-500">{b.sku}</small></td>
                   <td>{b.lot_code}{b.lot_status === 'BLOQUEADO' && <strong className="text-red-700"> (bloqueado)</strong>}</td>
                   <td className="tabular-nums whitespace-nowrap">{formatDate(b.expiry_date)}{expired && <strong className="text-red-700"> (vencido)</strong>}</td>
-                  <td>{b.location_code}</td>
+                  <td className="whitespace-nowrap">{b.location_code}</td>
                   <td className="num">{b.quantity_base} {b.base_uom}</td>
                   <td className="space-x-2 whitespace-nowrap !pl-10">
                     {b.location_role !== 'STAGING' || isManager ? (
@@ -150,6 +208,22 @@ export default function Estoque({ role }: { role: string }) {
         </table>
       </div>
       {items.length === 0 && !busy && <p className="empty mt-3">Nenhum saldo encontrado.</p>}
+      {data && (
+        <nav className="mt-3 flex flex-wrap items-center justify-between gap-3" aria-label="Paginação">
+          <p className="text-sm text-wms-muted tabular-nums" data-testid="estoque-total">
+            {data.total} {data.total === 1 ? 'registro' : 'registros'}
+          </p>
+          <div className="flex items-center gap-3">
+            <button type="button" className={buttonClass} data-testid="estoque-anterior"
+              disabled={busy || page <= 1} onClick={() => show(filters, page - 1)}>Anterior</button>
+            <span className="text-sm tabular-nums" data-testid="estoque-pagina">
+              Página {page} de {totalPages}
+            </span>
+            <button type="button" className={buttonClass} data-testid="estoque-proxima"
+              disabled={busy || page >= totalPages} onClick={() => show(filters, page + 1)}>Próxima</button>
+          </div>
+        </nav>
+      )}
     </section>
   );
 }

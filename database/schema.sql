@@ -2,6 +2,8 @@
 -- PostgreSQL 17. Executar uma vez, em banco vazio, com o usuário dono.
 BEGIN;
 
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 -- =========================================================
 -- ENUMS
 -- =========================================================
@@ -566,6 +568,14 @@ SELECT r.warehouse_id, s.id AS supplier_id, s.name AS supplier_name, d.type,
  WHERE d.created_at >= now() - interval '90 days'
  GROUP BY r.warehouse_id, s.id, s.name, d.type
 HAVING count(DISTINCT d.receipt_id) >= 2;
+
+-- =========================================================
+-- BUSCA PARCIAL (ESTOQUE)
+-- =========================================================
+CREATE INDEX IF NOT EXISTS ix_products_name_trgm ON products  USING gin (name gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS ix_products_sku_trgm  ON products  USING gin (sku gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS ix_lots_code_trgm     ON lots      USING gin (lot_code gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS ix_locations_code_trgm ON locations USING gin (code gin_trgm_ops);
 
 -- =========================================================
 -- PRIVILÉGIOS DA APLICAÇÃO

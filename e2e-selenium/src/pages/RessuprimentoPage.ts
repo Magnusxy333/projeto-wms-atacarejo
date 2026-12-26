@@ -30,6 +30,8 @@ export class RessuprimentoPage {
 
   /** Confere o saldo na tela de Estoque (a aba já deve estar aberta). */
   async waitBalance(sku: string, lot: string, location: string) {
+    // o total só aparece depois da primeira carga; antes disso o botão Buscar está desabilitado
+    await this.ui.visible(testId('estoque-total'));
     await this.ui.type(testId('estoque-filtro-sku'), sku);
     await this.ui.click(testId('estoque-buscar'));
     await this.ui.visible(By.xpath(
