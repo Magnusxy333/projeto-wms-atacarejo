@@ -34,25 +34,59 @@ const toView = (r: BalanceView): BalanceView => ({
   product_id: num(r.product_id), lot_id: num(r.lot_id), quantity_base: num(r.quantity_base),
 });
 
+export type ZoneType = 'SECO' | 'RESFRIADO' | 'CONGELADO' | 'HORTIFRUTI' | 'QUIMICOS';
+
 export interface BalanceFilters {
   warehouse_id?: number; product_id?: number; sku?: string; location_code?: string;
-  location_role?: LocationRole; limit: number; offset: number;
+  location_role?: LocationRole; q?: string; zone?: ZoneType; level_type?: LevelType;
+  status?: 'LIBERADO' | 'BLOQUEADO'; expiring_days?: number;
+  page: number; limit: number; offset?: number;
 }
 
-export async function listBalances(client: pg.PoolClient, f: BalanceFilters): Promise<BalanceView[]> {
-  const { rows } = await client.query<BalanceView>(
-    `${VIEW}
+/** %, _ e \ digitados pelo usuário são texto, não curingas do ILIKE. */
+export const containsPattern = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+
+// cada subconsulta filtra uma só tabela, para poder usar o índice trigram dela
+const FILTER = `
       WHERE b.quantity_base > 0
         AND ($1::bigint IS NULL OR v.warehouse_id = $1)
         AND ($2::bigint IS NULL OR b.product_id = $2)
         AND ($3::text IS NULL OR p.sku = $3)
         AND ($4::text IS NULL OR v.code = $4)
         AND ($5::location_role IS NULL OR b.location_role = $5)
-      ORDER BY p.sku, b.expiry_date, b.lot_id, b.location_id
-      LIMIT $6 OFFSET $7`,
-    [f.warehouse_id ?? null, f.product_id ?? null, f.sku ?? null, f.location_code ?? null,
-      f.location_role ?? null, f.limit, f.offset]);
+        AND ($6::text IS NULL
+             OR b.product_id IN (SELECT id FROM products WHERE sku ILIKE $6 OR name ILIKE $6)
+             OR b.lot_id IN (SELECT id FROM lots WHERE lot_code ILIKE $6)
+             OR b.location_id IN (SELECT id FROM locations WHERE code ILIKE $6))
+        AND ($7::zone_type IS NULL OR v.zone_type = $7)
+        AND ($8::level_type IS NULL OR b.level_type = $8)
+        AND ($9::lot_status IS NULL OR l.status = $9)
+        AND ($10::int IS NULL OR b.expiry_date <= wms_today() + $10::int)`;
+
+const filterValues = (f: BalanceFilters) => [
+  f.warehouse_id ?? null, f.product_id ?? null, f.sku ?? null, f.location_code ?? null,
+  f.location_role ?? null, f.q ? containsPattern(f.q) : null, f.zone ?? null, f.level_type ?? null,
+  f.status ?? null, f.expiring_days ?? null,
+];
+
+export async function listBalances(client: pg.PoolClient, f: BalanceFilters): Promise<BalanceView[]> {
+  const { rows } = await client.query<BalanceView>(
+    `${VIEW}${FILTER}
+      ORDER BY b.expiry_date ASC NULLS LAST, p.sku, l.lot_code, v.code, b.lot_id, b.location_id
+      LIMIT $11 OFFSET $12`,
+    [...filterValues(f), f.limit, f.offset ?? (f.page - 1) * f.limit]);
   return rows.map(toView);
+}
+
+export async function countBalances(client: pg.PoolClient, f: BalanceFilters): Promise<number> {
+  const { rows } = await client.query<{ total: string }>(
+    `SELECT count(*) AS total
+       FROM stock_balances b
+       JOIN lots l       ON l.id = b.lot_id
+       JOIN products p   ON p.id = b.product_id
+       JOIN v_location v ON v.location_id = b.location_id${FILTER}`,
+    filterValues(f));
+  return num(rows[0]!.total);
 }
 
 /** Trava um saldo. FOR UPDATE OF b não trava lote, produto nem endereço. */

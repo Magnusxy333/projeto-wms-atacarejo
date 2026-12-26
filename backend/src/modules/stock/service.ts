@@ -184,7 +184,14 @@ export const reverse = (pool: pg.Pool, req: Request, input: ReversalInput) =>
   });
 
 export const getBalances = (pool: pg.Pool, filters: repo.BalanceFilters) =>
-  tx(pool, async (c) => ({ today: await repo.today(c), items: await repo.listBalances(c, filters) }));
+  tx(pool, async (c) => {
+    const today = await repo.today(c);
+    const items = await repo.listBalances(c, filters);
+    const total = await repo.countBalances(c, filters);
+    const { limit, offset } = filters;
+    const page = offset === undefined ? filters.page : Math.floor(offset / limit) + 1;
+    return { today, items, total, page, limit, total_pages: Math.ceil(total / limit) };
+  });
 
 export const getLedger = (pool: pg.Pool, filters: repo.LedgerFilters) =>
   tx(pool, async (c) => {
